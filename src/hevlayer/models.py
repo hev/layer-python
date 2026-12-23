@@ -6,6 +6,260 @@ from pydantic import BaseModel, ConfigDict, Field
 
 JSONValue = Any
 
+LuxirCollectionName = str
+
+class CollectionList(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    collections: list[str]
+
+class CollectionSchema(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    fields: dict[str, CollectionField] | None = None
+    templates: dict[str, CollectionField] | None = None
+    stored_resources: dict[str, dict[str, Any]] | None = None
+
+class CollectionField(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    pass
+
+class CreateCollectionRequest(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    name: LuxirCollectionName
+    schema: CollectionSchema | None = None
+    wait_for_replicas: CollectionReplicaRequirement | None = None
+    wait_for_replicas_timeout_ms: int | None = None
+
+class CreateCollectionResponse(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    name: str
+    commit: str
+    replicas: CollectionReplicaResult | None = None
+
+class DeleteCollectionRequest(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    name: LuxirCollectionName
+
+class DeleteCollectionResponse(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    name: str
+
+class UpdateCollectionSchemaResponse(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    schema: CollectionSchema
+    commit: str
+    replicas: CollectionReplicaResult | None = None
+
+CollectionReplicaRequirement = int | Literal["all"]
+
+class CollectionReplicaResult(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    wanted: int | None = None
+    serving: int | None = None
+    outcome: Literal["satisfied", "timed_out", "cancelled"] | None = None
+
+class UpdateCollectionRequest(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    request_id: str | None = None
+    docs: list[CollectionDocument] | None = None
+    delete_ids: list[str] | None = None
+    commit: CollectionCommit | None = None
+    field_map: dict[str, str] | None = None
+    allow_dups: bool | None = None
+    all_or_none: bool | None = None
+    return_ids: bool | None = None
+    drop_unmapped: bool | None = None
+
+class CollectionDocument(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    pass
+
+class CollectionCommit(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    commit_within_ms: int | None = None
+    build_aux_indexes: list[str] | None = None
+    wait_for_merges: bool | None = None
+    max_segments: int | None = None
+    wait_for_replicas: CollectionReplicaRequirement | None = None
+    wait_for_replicas_timeout_ms: int | None = None
+
+class UpdateCollectionResponse(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    status: Literal["ok", "partial", "error"]
+    request_id: str | None = None
+    update_version: int | None = None
+    commit: str | None = None
+    replicas: CollectionReplicaResult | None = None
+    ids: list[str] | None = None
+    errors: list[CollectionDocumentError] | None = None
+    total_errors: int | None = None
+    error: CollectionError | None = None
+
+class CollectionError(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    kind: str | None = None
+    code: str | None = None
+    message: str | None = None
+
+class CollectionDocumentError(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    index: int | None = None
+    id: str | None = None
+    error: CollectionError | None = None
+
+class SearchCollectionRequest(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    query: CollectionQuery | None = None
+    filter: list[CollectionQuery] | None = None
+    fields: list[str] | None = None
+    limit: int | None = None
+    offset: int | None = None
+    count_limit: int | None = None
+    sort: Any | None = None
+    batch_size: int | None = None
+    get_scores: bool | None = None
+    min_score: float | None = None
+    document_format: Literal["default", "rows", "columns", "adaptive"] | None = None
+    ops: dict[str, Any] | None = None
+    collapse: dict[str, Any] | None = None
+    diversify: dict[str, Any] | None = None
+    request_id: str | None = None
+    freshness_ms: int | None = None
+    min_commit: str | None = None
+    min_commit_timeout_ms: int | None = None
+    time_zone: str | None = None
+    flags: list[str] | None = None
+    profile: bool | None = None
+    max_parallel: int | None = None
+
+CollectionQuery = str | dict[str, Any]
+
+class CollectionSearchBatch(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    commit: str | None = None
+    request_id: str | None = None
+    docs: list[CollectionDocument] | None = None
+    columns: dict[str, Any] | None = None
+    row_count: int | None = None
+    offset: int | None = None
+    found: int | str | None = None
+    found_gte: bool | None = None
+    ops: dict[str, Any] | None = None
+    more: bool | None = None
+    error: CollectionError | None = None
+
+class CollectionStatsResponse(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    collections: list[CollectionStatsEntry]
+    totals: CollectionStatsTotals
+    duration_seconds: float | None = None
+
+class CollectionStatsEntry(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    name: str
+    tenant: str | None = None
+    schema_gen: int | None = None
+    totals: CollectionStatsTotals | None = None
+    shards: list[dict[str, Any]] | None = None
+
+CollectionStatsTotals = dict[str, int]
+
+class GraphConfig(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    namespaces: list[str]
+
+class GraphReferenceRequest(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    namespace: str
+    id: str
+
+class GraphDocumentRef(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    namespace: str
+    id: str
+    revision: str
+
+class GraphLink(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    from_: GraphDocumentRef = Field(..., alias="from")
+    to: GraphDocumentRef
+    kind: str
+    provenance: list[GraphDocumentRef]
+
+class GraphCitedLink(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    id: str
+    from_: GraphDocumentRef = Field(..., alias="from")
+    to: GraphDocumentRef
+    kind: str
+    provenance: list[GraphDocumentRef]
+
+class GraphDeleteResult(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    deleted: bool
+
+class GraphLimits(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    depth: int
+    fanout: int
+    work: int
+    output: int
+
+class GraphFederatedSeed(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    field_namespace: str = Field(..., alias="$namespace")
+    id: str
+
+class GraphExpandRequest(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    seeds: list[GraphDocumentRef] | None = None
+    seed_ids: list[GraphReferenceRequest] | None = None
+    federated_rows: list[GraphFederatedSeed] | None = None
+    limits: GraphLimits
+
+class GraphQuery(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    seeds: list[GraphDocumentRef] | None = None
+    target: GraphDocumentRef
+    seed_ids: list[GraphReferenceRequest] | None = None
+    federated_rows: list[GraphFederatedSeed] | None = None
+    limits: GraphLimits
+
+class GraphCitedPath(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    vertices: list[GraphDocumentRef]
+    links: list[GraphCitedLink]
+
+class GraphResult(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    paths: list[GraphCitedPath]
+
+class WorkIdentityWorkspace(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    workspace_id: str
+    label: str
+
+class BundleRequest(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    filters: list[Any]
+    include_attributes: list[str]
+    max_rows: int
+
+class EdgeBundle(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    content: str
+    manifest: BundleManifest
+
+class BundleManifest(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    version: Literal[1]
+    namespace: str
+    stable_as_of: int
+    consistency: Literal["observed"]
+    row_count: int
+    schema: dict[str, Any]
+    tokenizers: dict[str, Literal["word_v2"]]
+    content_hash: str
+
 class ProjectedSourceRequest(BaseModel):
     model_config = ConfigDict(extra="allow", populate_by_name=True)
     include_attributes: list[str]
@@ -647,6 +901,20 @@ class StatusResponse(BaseModel):
     rows_deleted: int | None = None
     billing: dict[str, Any] | None = None
 
+class BlobUploadSpec(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    size: int
+    sha256: str
+    content_type: Literal["video/mp4", "video/quicktime", "video/webm"]
+
+class BlobUploadGrant(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    upload_id: str
+    upload_url: str
+    method: Literal["PUT"]
+    headers: dict[str, str]
+    expires_at: int
+
 class BlobPutResponse(BaseModel):
     model_config = ConfigDict(extra="allow", populate_by_name=True)
     ref: str
@@ -1251,8 +1519,18 @@ class FieldStat(BaseModel):
     state: Literal["exact", "approximate"]
     approximate_since: int | None = None
 
+class NamespaceSyncHealth(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    last_success_at: str | None
+    last_attempt_at: str
+    last_status: Literal["succeeded", "partial", "failed"]
+    rows_seen: int
+    source_kind: Literal["rest", "clouddrive"]
+    pipeline: str
+
 class NamespaceMetadataLayer(BaseModel):
     model_config = ConfigDict(extra="allow", populate_by_name=True)
+    sync: NamespaceSyncHealth | None = None
     title: str | None = None
     description: str | None = None
     field_stats: NamespaceFieldStats | None = None
@@ -1532,6 +1810,86 @@ class SearchPerformance(BaseModel):
     rerank_ms: int
     total_ms: int
 
+class ArchiveExportRequest(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    namespace: str
+    store: str | None = None
+    distanceMetric: Literal["cosine_distance", "euclidean_squared", "dot_product"] | None = None
+    resume: str | None = None
+
+class ArchiveRestoreRequest(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    namespace: str
+    store: str | None = None
+
+class ArchiveRunPhase(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    name: str
+    seconds: float
+    detail: dict[str, Any] | None = None
+
+class ArchiveRun(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    id: str
+    kind: Literal["export", "restore"]
+    namespace: str
+    store: str
+    state: Literal["running", "succeeded", "failed"]
+    startedAt: str
+    heartbeatAt: str | None = None
+    finishedAt: str | None = None
+    error: str | None = None
+    phases: list[ArchiveRunPhase] | None = None
+    rows: int | None = None
+    checkpoint: dict[str, Any] | None = None
+    result: dict[str, Any] | None = None
+
+class ArchiveTable(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    format: Literal["iceberg"]
+    location: str
+    metadataVersion: int
+    snapshotId: int
+    compactedSeq: int
+    rowCount: int
+    logicalBytes: int
+
+class ArchiveEngine(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    store: str
+    kind: str
+    engineVersion: str
+    appliedSeq: int
+    loadedAt: str
+    loadedFromSnapshot: int
+
+class ArchiveManifestSummary(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    formatVersion: int
+    incarnation: str
+    createdAt: str
+    mode: Literal["snapshot", "write-ahead"]
+    schemaVersion: int
+    attributes: int
+    vectors: dict[str, Any]
+    table: ArchiveTable | None = None
+    engines: list[ArchiveEngine]
+    deletedAt: str | None = None
+
+class ArchiveNamespace(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    namespace: str
+    archived: bool
+    manifestUrl: str
+    manifest: ArchiveManifestSummary | None = None
+    runs: list[ArchiveRun]
+
+class ArchiveLicenseRequired(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    error: Literal["license_required"]
+    feature: Literal["archive"]
+    renewal_url: str | None = None
+
 class Error(BaseModel):
     model_config = ConfigDict(extra="allow", populate_by_name=True)
     reason: Literal["stale_claim", "claim_not_owned", "prepared_receipt_mismatch", "prepared_source_changed", "prepared_owner_changed", "ownership_lost_before_ack", "source_absent"] | None = None
@@ -1728,7 +2086,7 @@ class VectorStoreStatus(BaseModel):
 class VectorStore(BaseModel):
     model_config = ConfigDict(extra="allow", populate_by_name=True)
     name: str
-    kind: Literal["turbopuffer", "search", "search-embedded", "pgvector"]
+    kind: Literal["turbopuffer", "search", "search-embedded"]
     default: bool
     endpoint: VectorStoreEndpoint
     turbopuffer: VectorStoreTurbopuffer | None = None
@@ -1744,6 +2102,110 @@ class VectorStoreList(BaseModel):
 class WarehouseSecretRef(BaseModel):
     model_config = ConfigDict(extra="allow", populate_by_name=True)
     name: str
+
+class GitContext(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    workspace_id: str
+    repo_id: str
+    host_id: str
+    worktree_id: str
+
+class GitFile(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    path: str
+    content_hash: str
+    content: str
+    dirty: bool
+
+class GitSnapshotRequest(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    version: Literal[1]
+    context: GitContext
+    generation: int
+    base_sha: str
+    branch: str | None = None
+    session_id: str | None = None
+    observed_at: int
+    expires_at: int
+    complete: Literal[True]
+    ref_kind: Literal["worktree", "branch", "commit"] | None = "worktree"
+    withdraw: bool | None = False
+    files: list[GitFile]
+
+class GitRevision(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    branch: str | None = None
+    base_sha: str
+    files: list[GitFile]
+
+class GitRevisionSet(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    version: Literal[1]
+    namespace: str
+    context: GitContext
+    generation: int
+    observed_at: int
+    expires_at: int
+    complete: Literal[True]
+    revisions: list[GitRevision]
+
+class GitSnapshotResponse(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    version: Literal[1]
+    generation: int
+    accepted_files: int
+
+class GitSearchRequest(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    version: Literal[1]
+    context: GitContext
+    query: str
+    scope: Literal["worktree", "workspace"] | None = "worktree"
+    mode: Literal["lexical", "vector", "hybrid"] | None = "lexical"
+    top_k: int | None = 10
+    branch: str | None = None
+    commit: str | None = None
+    history: bool | None = False
+    path_prefix: str | None = None
+    repo_id: str | None = None
+    host_id: str | None = None
+    worktree_id: str | None = None
+    session_id: str | None = None
+
+class GitVersion(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    path: str
+    workspace_id: str
+    repo_id: str
+    host_id: str
+    worktree_id: str
+    base_sha: str
+    branch: str | None
+    session_id: str | None
+    dirty: bool
+    observed_at: int
+    availability: Literal["available"]
+    ref_kind: Literal["worktree", "branch", "commit"]
+
+class GitSearchHit(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    score: float
+    path: str
+    symbol: str | None
+    start_line: int
+    end_line: int
+    content: str
+    versions: list[GitVersion]
+
+class GitSearchResponse(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    version: Literal[1]
+    results: list[GitSearchHit]
+    versions_complete: Literal[False]
+
+class GitError(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    error: str
 
 class WarehousePool(BaseModel):
     model_config = ConfigDict(extra="allow", populate_by_name=True)
@@ -1832,6 +2294,7 @@ class ApiKeyEntitlement(BaseModel):
     scopes: list[Literal["read", "write", "admin", "mint"]] | None = None
     namespaces: list[str] | None = None
     claims: list[str] | None = None
+    secretRef: SecretKeyRef | None = None
 
 ApiKeyEntitlements = dict[str, ApiKeyEntitlement]
 
@@ -1889,3 +2352,12 @@ class AuthenticateKeyResponse(BaseModel):
     owner: str | None = None
     entitlements: ApiKeyEntitlements
     expiresAt: str | None = None
+
+class VerifyKeyResponse(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    keyId: str
+    name: str
+    owner: str | None = None
+    expiresAt: str | None = None
+    issuerKeyId: str | None = None
+    entitlements: ApiKeyEntitlements

@@ -46,6 +46,18 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
+## Dense vectors
+
+Upserts automatically encode dense `vector` values and fields with `ann: true` or
+an ANN object in the inline schema as standard base64 of little-endian float32.
+This applies to rows and columns. Vector arrays, patches and existing strings
+are not base64 encoded. Use `encode_vector(values)` to encode explicitly.
+
+Queries return numeric arrays by default. With `vector_encoding: "base64"`,
+decode each returned string using the wire dtype (`f32` by default, or pass
+`"f16"` or `"i8"` as the second argument).
+Pass lists, tuples, array("f") or numeric memoryviews. Convert NumPy arrays with .tolist() and unpack raw bytes before writing. `decode_vector(data)` returns a list of floats.
+
 ## Generated Operations
 
 - `activate_record_version`
@@ -56,14 +68,22 @@ asyncio.run(main())
 - `claim_documents`
 - `claim_udf_items`
 - `compare_udf_candidate`
+- `complete_blob_upload`
 - `complete_udf_items`
+- `connect_graph`
 - `copy_namespace`
+- `create_archive_export`
+- `create_archive_restore`
+- `create_blob_upload`
 - `create_checkpoint`
+- `create_collection`
 - `create_pipeline`
 - `create_scan`
 - `create_snapshot`
 - `create_udf`
 - `create_udf_candidate`
+- `delete_collection`
+- `delete_graph_link`
 - `delete_key`
 - `delete_namespace`
 - `delete_pipeline`
@@ -72,12 +92,18 @@ asyncio.run(main())
 - `discard_udf_candidate`
 - `discover_udf`
 - `evaluate_turbopuffer_recall`
+- `expand_graph`
 - `explain_turbopuffer_query`
+- `export_bundle`
 - `fail_udf_items`
 - `fetch_document`
 - `fetch_documents`
+- `get_archive_namespace`
+- `get_archive_run`
 - `get_blob`
 - `get_checkpoint`
+- `get_collection_schema`
+- `get_collection_stats`
 - `get_cost_rate_card`
 - `get_cost_snapshot`
 - `get_cost_timeseries`
@@ -110,6 +136,7 @@ asyncio.run(main())
 - `init_namespace`
 - `list_checkpoints`
 - `list_clickstream`
+- `list_collections`
 - `list_keys`
 - `list_metrics_catalog`
 - `list_namespace_history`
@@ -130,7 +157,12 @@ asyncio.run(main())
 - `mint_key`
 - `pause_udf`
 - `promote_udf_candidate`
+- `provision_work_identity_workspace`
+- `publish_git_revisions`
+- `publish_git_snapshot`
 - `put_blob`
+- `put_graph`
+- `put_graph_link`
 - `put_pipeline_document_chunks`
 - `put_pipeline_document_rows`
 - `put_pipeline_document_vectors`
@@ -145,13 +177,20 @@ asyncio.run(main())
 - `query_namespace`
 - `query_turbopuffer_namespace`
 - `reset_failed_udf`
+- `resolve_graph_reference`
 - `resume_udf`
 - `revoke_key`
 - `scan_source_rows`
+- `search_collection`
+- `search_git`
+- `search_graph`
 - `search_namespace`
 - `set_documents_stage`
+- `update_collection`
+- `update_collection_schema`
 - `update_turbopuffer_namespace_metadata`
 - `update_turbopuffer_namespace_schema`
 - `upsert_udf`
+- `verify_key`
 - `warm_cache`
 - `write_namespace`

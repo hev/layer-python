@@ -8,9 +8,12 @@ warnings.filterwarnings(
 
 from .client import AsyncHevlayer, HevlayerError, HevlayerProtocol, LayerPerf, LayerResponse
 from .models import *
+from .vectors import decode_vector, encode_vector
 from .udf import PermanentError, TpufClient, TransientError, run_udf_worker, udf
 
 __all__ = [
+    "decode_vector",
+    "encode_vector",
     "AsyncHevlayer",
     "HevlayerError",
     "HevlayerProtocol",

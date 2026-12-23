@@ -11,6 +11,7 @@ from urllib.parse import quote
 from pydantic import BaseModel
 
 from .models import *
+from .vectors import prepare_write
 
 T = TypeVar("T")
 
@@ -60,14 +61,22 @@ class HevlayerProtocol(Protocol):
     async def claim_documents(self, pipeline_id: str, body: ClaimDocumentsRequest | dict[str, Any], *, with_perf: bool = False) -> ClaimDocumentsResponse | LayerResponse[ClaimDocumentsResponse]: ...
     async def claim_udf_items(self, udf_id: str, body: UdfClaimRequest | dict[str, Any], *, with_perf: bool = False) -> UdfClaimResponse | LayerResponse[UdfClaimResponse]: ...
     async def compare_udf_candidate(self, udf_id: str, *, namespace: str | None = None, max_rows: int | None = None, sample: int | None = None, with_perf: bool = False) -> UdfCandidateComparison | LayerResponse[UdfCandidateComparison]: ...
+    async def complete_blob_upload(self, namespace: str, upload_id: str, *, with_perf: bool = False) -> BlobPutResponse | LayerResponse[BlobPutResponse]: ...
     async def complete_udf_items(self, udf_id: str, body: UdfCompleteRequest | dict[str, Any], *, with_perf: bool = False) -> UdfItemsResponse | LayerResponse[UdfItemsResponse]: ...
+    async def connect_graph(self, namespace: str, graph: str, body: GraphQuery | dict[str, Any], *, with_perf: bool = False) -> GraphResult | LayerResponse[GraphResult]: ...
     async def copy_namespace(self, namespace: str, body: TurbopufferCopyFromRequest | dict[str, Any], *, with_perf: bool = False) -> TurbopufferWriteResponse | LayerResponse[TurbopufferWriteResponse]: ...
+    async def create_archive_export(self, body: ArchiveExportRequest | dict[str, Any], *, with_perf: bool = False) -> ArchiveRun | LayerResponse[ArchiveRun]: ...
+    async def create_archive_restore(self, body: ArchiveRestoreRequest | dict[str, Any], *, with_perf: bool = False) -> ArchiveRun | LayerResponse[ArchiveRun]: ...
+    async def create_blob_upload(self, namespace: str, body: BlobUploadSpec | dict[str, Any], *, with_perf: bool = False) -> BlobUploadGrant | LayerResponse[BlobUploadGrant]: ...
     async def create_checkpoint(self, namespace: str, body: CreateCheckpointRequest | dict[str, Any], *, with_perf: bool = False) -> Checkpoint | LayerResponse[Checkpoint]: ...
+    async def create_collection(self, body: CreateCollectionRequest | dict[str, Any], *, with_perf: bool = False) -> CreateCollectionResponse | LayerResponse[CreateCollectionResponse]: ...
     async def create_pipeline(self, body: CreatePipelineRequest | dict[str, Any], *, with_perf: bool = False) -> Pipeline | LayerResponse[Pipeline]: ...
     async def create_scan(self, namespace: str, body: CreateScanRequest | dict[str, Any], *, with_perf: bool = False) -> ScanCountResponse | ScanJob | LayerResponse[ScanCountResponse | ScanJob]: ...
     async def create_snapshot(self, namespace: str, body: CreateSnapshotRequest | dict[str, Any], *, with_perf: bool = False) -> SnapshotJob | LayerResponse[SnapshotJob]: ...
     async def create_udf(self, body: CreateUdfRequest | dict[str, Any], *, with_perf: bool = False) -> Udf | LayerResponse[Udf]: ...
     async def create_udf_candidate(self, udf_id: str, body: UdfCandidateRequest | dict[str, Any], *, with_perf: bool = False) -> GetUdfResponse | LayerResponse[GetUdfResponse]: ...
+    async def delete_collection(self, body: DeleteCollectionRequest | dict[str, Any], *, with_perf: bool = False) -> DeleteCollectionResponse | LayerResponse[DeleteCollectionResponse]: ...
+    async def delete_graph_link(self, namespace: str, graph: str, link: str, *, with_perf: bool = False) -> GraphDeleteResult | LayerResponse[GraphDeleteResult]: ...
     async def delete_key(self, keyId: str, *, with_perf: bool = False) -> StatusResponse | LayerResponse[StatusResponse]: ...
     async def delete_namespace(self, namespace: str, *, with_perf: bool = False) -> StatusResponse | LayerResponse[StatusResponse]: ...
     async def delete_pipeline(self, pipeline_id: str, *, with_perf: bool = False) -> StatusResponse | LayerResponse[StatusResponse]: ...
@@ -76,12 +85,18 @@ class HevlayerProtocol(Protocol):
     async def discard_udf_candidate(self, udf_id: str, *, with_perf: bool = False) -> StatusResponse | LayerResponse[StatusResponse]: ...
     async def discover_udf(self, udf_id: str, body: UdfDiscoverRequest | dict[str, Any], *, with_perf: bool = False) -> UdfDiscoverResponse | LayerResponse[UdfDiscoverResponse]: ...
     async def evaluate_turbopuffer_recall(self, namespace: str, body: TurbopufferRecallRequest | dict[str, Any], *, with_perf: bool = False) -> TurbopufferRecallResponse | LayerResponse[TurbopufferRecallResponse]: ...
+    async def expand_graph(self, namespace: str, graph: str, body: GraphExpandRequest | dict[str, Any], *, with_perf: bool = False) -> GraphResult | LayerResponse[GraphResult]: ...
     async def explain_turbopuffer_query(self, namespace: str, body: TurbopufferQueryRequest | dict[str, Any], *, with_perf: bool = False) -> TurbopufferExplainQueryResponse | LayerResponse[TurbopufferExplainQueryResponse]: ...
+    async def export_bundle(self, namespace: str, body: BundleRequest | dict[str, Any], *, with_perf: bool = False) -> EdgeBundle | LayerResponse[EdgeBundle]: ...
     async def fail_udf_items(self, udf_id: str, body: UdfFailRequest | dict[str, Any], *, with_perf: bool = False) -> UdfItemsResponse | LayerResponse[UdfItemsResponse]: ...
     async def fetch_document(self, namespace: str, doc_id: str, *, include_attributes: list[str] | None = None, with_perf: bool = False) -> Document | LayerResponse[Document]: ...
     async def fetch_documents(self, namespace: str, body: FetchDocumentsRequest | dict[str, Any], *, with_perf: bool = False) -> FetchDocumentsResponse | LayerResponse[FetchDocumentsResponse]: ...
+    async def get_archive_namespace(self, namespace: str, *, with_perf: bool = False) -> ArchiveNamespace | LayerResponse[ArchiveNamespace]: ...
+    async def get_archive_run(self, namespace: str, run_id: str, *, with_perf: bool = False) -> ArchiveRun | LayerResponse[ArchiveRun]: ...
     async def get_blob(self, namespace: str, sha256: str, *, with_perf: bool = False) -> bytes | LayerResponse[bytes]: ...
     async def get_checkpoint(self, namespace: str, label: str, *, with_perf: bool = False) -> Checkpoint | LayerResponse[Checkpoint]: ...
+    async def get_collection_schema(self, collection: LuxirCollectionName, *, with_perf: bool = False) -> CollectionSchema | LayerResponse[CollectionSchema]: ...
+    async def get_collection_stats(self, collection: LuxirCollectionName, *, with_perf: bool = False) -> CollectionStatsResponse | LayerResponse[CollectionStatsResponse]: ...
     async def get_cost_rate_card(self, *, with_perf: bool = False) -> RateCard | LayerResponse[RateCard]: ...
     async def get_cost_snapshot(self, *, window: CostWindow | None = None, with_perf: bool = False) -> CostSnapshot | LayerResponse[CostSnapshot]: ...
     async def get_cost_timeseries(self, *, window: CostWindow | None = None, step: CostStep | None = None, with_perf: bool = False) -> CostTimeseries | LayerResponse[CostTimeseries]: ...
@@ -116,6 +131,7 @@ class HevlayerProtocol(Protocol):
     async def inspect_cdc_mutation(self, binding: str, id: str, *, namespace: str | None = None, with_perf: bool = False) -> CdcMutationResponse | LayerResponse[CdcMutationResponse]: ...
     async def list_checkpoints(self, namespace: str, *, limit: int | None = None, before: str | None = None, with_perf: bool = False) -> CheckpointList | LayerResponse[CheckpointList]: ...
     async def list_clickstream(self, namespace: str, *, trace_id: str | None = None, tags: list[str] | None = None, from_: str | None = None, to: str | None = None, before: str | None = None, limit: int | None = None, with_perf: bool = False) -> ClickstreamListResponse | LayerResponse[ClickstreamListResponse]: ...
+    async def list_collections(self, *, with_perf: bool = False) -> CollectionList | LayerResponse[CollectionList]: ...
     async def list_keys(self, *, includeRevoked: bool | None = None, with_perf: bool = False) -> ApiKeyList | LayerResponse[ApiKeyList]: ...
     async def list_metrics_catalog(self, *, family: MetricFamily | None = None, with_perf: bool = False) -> MetricCatalog | LayerResponse[MetricCatalog]: ...
     async def list_namespace_history(self, namespace: str, *, limit: int | None = None, before: str | None = None, with_perf: bool = False) -> list[SnapshotHistoryEntry] | LayerResponse[list[SnapshotHistoryEntry]]: ...
@@ -136,7 +152,12 @@ class HevlayerProtocol(Protocol):
     async def mint_key(self, body: MintKeyRequest | dict[str, Any], *, with_perf: bool = False) -> MintKeyResponse | LayerResponse[MintKeyResponse]: ...
     async def pause_udf(self, udf_id: str, *, with_perf: bool = False) -> Udf | LayerResponse[Udf]: ...
     async def promote_udf_candidate(self, udf_id: str, body: UdfCandidatePromoteRequest | dict[str, Any], *, with_perf: bool = False) -> UdfCandidatePromoteResponse | LayerResponse[UdfCandidatePromoteResponse]: ...
+    async def provision_work_identity_workspace(self, body: WorkIdentityWorkspace | dict[str, Any], *, with_perf: bool = False) -> WorkIdentityWorkspace | LayerResponse[WorkIdentityWorkspace]: ...
+    async def publish_git_revisions(self, body: GitRevisionSet | dict[str, Any], *, with_perf: bool = False) -> GitSnapshotResponse | LayerResponse[GitSnapshotResponse]: ...
+    async def publish_git_snapshot(self, body: GitSnapshotRequest | dict[str, Any], *, with_perf: bool = False) -> GitSnapshotResponse | LayerResponse[GitSnapshotResponse]: ...
     async def put_blob(self, namespace: str, body: bytes, *, warm: bool | None = None, with_perf: bool = False) -> BlobPutResponse | LayerResponse[BlobPutResponse]: ...
+    async def put_graph(self, namespace: str, graph: str, body: GraphConfig | dict[str, Any], *, with_perf: bool = False) -> GraphConfig | LayerResponse[GraphConfig]: ...
+    async def put_graph_link(self, namespace: str, graph: str, link: str, body: GraphLink | dict[str, Any], *, with_perf: bool = False) -> GraphCitedLink | LayerResponse[GraphCitedLink]: ...
     async def put_pipeline_document_chunks(self, pipeline_id: str, doc_id: str, body: PutChunksRequest | dict[str, Any], *, with_perf: bool = False) -> StageDocumentResponse | LayerResponse[StageDocumentResponse]: ...
     async def put_pipeline_document_rows(self, pipeline_id: str, doc_id: str, body: PutPipelineRowsRequest | dict[str, Any], *, with_perf: bool = False) -> TurbopufferWriteResponse | LayerResponse[TurbopufferWriteResponse]: ...
     async def put_pipeline_document_vectors(self, pipeline_id: str, doc_id: str, body: PutVectorsRequest | dict[str, Any], *, with_perf: bool = False) -> StatusResponse | LayerResponse[StatusResponse]: ...
@@ -152,14 +173,21 @@ class HevlayerProtocol(Protocol):
     async def query_turbopuffer_namespace(self, namespace: str, body: TurbopufferQueryRequest | dict[str, Any], *, with_perf: bool = False) -> TurbopufferQueryResponse | LayerResponse[TurbopufferQueryResponse]: ...
     async def replay_cdc_mutation(self, binding: str, id: str, body: CdcReplayRequest | dict[str, Any], *, namespace: str | None = None, with_perf: bool = False) -> CdcMutationResponse | LayerResponse[CdcMutationResponse]: ...
     async def reset_failed_udf(self, udf_id: str, *, with_perf: bool = False) -> UdfItemsResponse | LayerResponse[UdfItemsResponse]: ...
+    async def resolve_graph_reference(self, namespace: str, graph: str, body: GraphReferenceRequest | dict[str, Any], *, with_perf: bool = False) -> GraphDocumentRef | LayerResponse[GraphDocumentRef]: ...
     async def resume_udf(self, udf_id: str, *, with_perf: bool = False) -> Udf | LayerResponse[Udf]: ...
     async def revoke_key(self, keyId: str, *, with_perf: bool = False) -> ApiKey | LayerResponse[ApiKey]: ...
     async def scan_source_rows(self, namespace: str, body: ProjectedSourceRequest | dict[str, Any], *, with_perf: bool = False) -> ProjectedSourceResponse | LayerResponse[ProjectedSourceResponse]: ...
+    async def search_collection(self, collection: LuxirCollectionName, body: SearchCollectionRequest | dict[str, Any], *, with_perf: bool = False) -> CollectionSearchBatch | list[CollectionSearchBatch] | LayerResponse[CollectionSearchBatch | list[CollectionSearchBatch]]: ...
+    async def search_git(self, body: GitSearchRequest | dict[str, Any], *, with_perf: bool = False) -> GitSearchResponse | LayerResponse[GitSearchResponse]: ...
+    async def search_graph(self, namespace: str, graph: str, body: GraphExpandRequest | dict[str, Any], *, with_perf: bool = False) -> GraphResult | LayerResponse[GraphResult]: ...
     async def search_namespace(self, namespace: str, body: SearchRequest | dict[str, Any], *, with_perf: bool = False) -> SearchResponse | LayerResponse[SearchResponse]: ...
     async def set_documents_stage(self, pipeline_id: str, body: SetDocumentsStageRequest | dict[str, Any], *, with_perf: bool = False) -> DocumentsStageResponse | LayerResponse[DocumentsStageResponse]: ...
+    async def update_collection(self, collection: LuxirCollectionName, body: UpdateCollectionRequest | dict[str, Any], *, with_perf: bool = False) -> UpdateCollectionResponse | LayerResponse[UpdateCollectionResponse]: ...
+    async def update_collection_schema(self, collection: LuxirCollectionName, body: CollectionSchema | dict[str, Any], *, with_perf: bool = False) -> UpdateCollectionSchemaResponse | LayerResponse[UpdateCollectionSchemaResponse]: ...
     async def update_turbopuffer_namespace_metadata(self, namespace: str, body: TurbopufferMetadataPatch | dict[str, Any], *, with_perf: bool = False) -> NamespaceMetadata | LayerResponse[NamespaceMetadata]: ...
     async def update_turbopuffer_namespace_schema(self, namespace: str, body: TurbopufferSchema | dict[str, Any], *, with_perf: bool = False) -> TurbopufferSchema | LayerResponse[TurbopufferSchema]: ...
     async def upsert_udf(self, udf_id: str, body: UpdateUdfRequest | dict[str, Any], *, with_perf: bool = False) -> Udf | LayerResponse[Udf]: ...
+    async def verify_key(self, body: AuthenticateKeyRequest | dict[str, Any], *, with_perf: bool = False) -> VerifyKeyResponse | LayerResponse[VerifyKeyResponse]: ...
     async def warm_cache(self, namespace: str, *, page_size: int | None = None, with_perf: bool = False) -> WarmJob | LayerResponse[WarmJob]: ...
     async def write_namespace(self, namespace: str, body: TurbopufferWriteRequest | dict[str, Any], *, with_perf: bool = False) -> TurbopufferWriteResponse | LayerResponse[TurbopufferWriteResponse]: ...
     async def ensure_pipeline(self, body: CreatePipelineRequest | dict[str, Any]) -> Pipeline: ...
@@ -278,11 +306,29 @@ class AsyncHevlayer:
         )
 
 
+    async def complete_blob_upload(self, namespace: str, upload_id: str, *, with_perf: bool = False) -> BlobPutResponse | LayerResponse[BlobPutResponse]:
+        return await self._request_json(
+            "POST",
+            f"/v1/namespaces/{quote(str(namespace), safe='').replace('.', '%2E')}/blobs/uploads/{quote(str(upload_id), safe='').replace('.', '%2E')}/complete",
+            result_type=BlobPutResponse,
+            with_perf=with_perf,
+        )
+
+
     async def complete_udf_items(self, udf_id: str, body: UdfCompleteRequest | dict[str, Any], *, with_perf: bool = False) -> UdfItemsResponse | LayerResponse[UdfItemsResponse]:
         return await self._request_json(
             "POST",
             f"/v2/udfs/{quote(str(udf_id), safe='').replace('.', '%2E')}/items/complete",
             json=body, result_type=UdfItemsResponse,
+            with_perf=with_perf,
+        )
+
+
+    async def connect_graph(self, namespace: str, graph: str, body: GraphQuery | dict[str, Any], *, with_perf: bool = False) -> GraphResult | LayerResponse[GraphResult]:
+        return await self._request_json(
+            "POST",
+            f"/v2/namespaces/{quote(str(namespace), safe='').replace('.', '%2E')}/graphs/{quote(str(graph), safe='').replace('.', '%2E')}/connect",
+            json=body, result_type=GraphResult,
             with_perf=with_perf,
         )
 
@@ -296,11 +342,47 @@ class AsyncHevlayer:
         )
 
 
+    async def create_archive_export(self, body: ArchiveExportRequest | dict[str, Any], *, with_perf: bool = False) -> ArchiveRun | LayerResponse[ArchiveRun]:
+        return await self._request_json(
+            "POST",
+            f"/v1/control/archive/exports",
+            json=body, result_type=ArchiveRun,
+            with_perf=with_perf,
+        )
+
+
+    async def create_archive_restore(self, body: ArchiveRestoreRequest | dict[str, Any], *, with_perf: bool = False) -> ArchiveRun | LayerResponse[ArchiveRun]:
+        return await self._request_json(
+            "POST",
+            f"/v1/control/archive/restores",
+            json=body, result_type=ArchiveRun,
+            with_perf=with_perf,
+        )
+
+
+    async def create_blob_upload(self, namespace: str, body: BlobUploadSpec | dict[str, Any], *, with_perf: bool = False) -> BlobUploadGrant | LayerResponse[BlobUploadGrant]:
+        return await self._request_json(
+            "POST",
+            f"/v1/namespaces/{quote(str(namespace), safe='').replace('.', '%2E')}/blobs/uploads",
+            json=body, result_type=BlobUploadGrant,
+            with_perf=with_perf,
+        )
+
+
     async def create_checkpoint(self, namespace: str, body: CreateCheckpointRequest | dict[str, Any], *, with_perf: bool = False) -> Checkpoint | LayerResponse[Checkpoint]:
         return await self._request_json(
             "POST",
             f"/v2/namespaces/{quote(str(namespace), safe='').replace('.', '%2E')}/checkpoints",
             json=body, result_type=Checkpoint,
+            with_perf=with_perf,
+        )
+
+
+    async def create_collection(self, body: CreateCollectionRequest | dict[str, Any], *, with_perf: bool = False) -> CreateCollectionResponse | LayerResponse[CreateCollectionResponse]:
+        return await self._request_json(
+            "POST",
+            f"/collections/_create",
+            json=body, result_type=CreateCollectionResponse,
             with_perf=with_perf,
         )
 
@@ -346,6 +428,24 @@ class AsyncHevlayer:
             "POST",
             f"/v2/udfs/{quote(str(udf_id), safe='').replace('.', '%2E')}/candidate",
             json=body, result_type=GetUdfResponse,
+            with_perf=with_perf,
+        )
+
+
+    async def delete_collection(self, body: DeleteCollectionRequest | dict[str, Any], *, with_perf: bool = False) -> DeleteCollectionResponse | LayerResponse[DeleteCollectionResponse]:
+        return await self._request_json(
+            "POST",
+            f"/collections/_delete",
+            json=body, result_type=DeleteCollectionResponse,
+            with_perf=with_perf,
+        )
+
+
+    async def delete_graph_link(self, namespace: str, graph: str, link: str, *, with_perf: bool = False) -> GraphDeleteResult | LayerResponse[GraphDeleteResult]:
+        return await self._request_json(
+            "DELETE",
+            f"/v2/namespaces/{quote(str(namespace), safe='').replace('.', '%2E')}/graphs/{quote(str(graph), safe='').replace('.', '%2E')}/links/{quote(str(link), safe='').replace('.', '%2E')}",
+            result_type=GraphDeleteResult,
             with_perf=with_perf,
         )
 
@@ -422,11 +522,29 @@ class AsyncHevlayer:
         )
 
 
+    async def expand_graph(self, namespace: str, graph: str, body: GraphExpandRequest | dict[str, Any], *, with_perf: bool = False) -> GraphResult | LayerResponse[GraphResult]:
+        return await self._request_json(
+            "POST",
+            f"/v2/namespaces/{quote(str(namespace), safe='').replace('.', '%2E')}/graphs/{quote(str(graph), safe='').replace('.', '%2E')}/expand",
+            json=body, result_type=GraphResult,
+            with_perf=with_perf,
+        )
+
+
     async def explain_turbopuffer_query(self, namespace: str, body: TurbopufferQueryRequest | dict[str, Any], *, with_perf: bool = False) -> TurbopufferExplainQueryResponse | LayerResponse[TurbopufferExplainQueryResponse]:
         return await self._request_json(
             "POST",
             f"/v2/namespaces/{quote(str(namespace), safe='').replace('.', '%2E')}/explain_query",
             json=body, result_type=TurbopufferExplainQueryResponse,
+            with_perf=with_perf,
+        )
+
+
+    async def export_bundle(self, namespace: str, body: BundleRequest | dict[str, Any], *, with_perf: bool = False) -> EdgeBundle | LayerResponse[EdgeBundle]:
+        return await self._request_json(
+            "POST",
+            f"/v2/namespaces/{quote(str(namespace), safe='').replace('.', '%2E')}/bundle",
+            json=body, result_type=EdgeBundle,
             with_perf=with_perf,
         )
 
@@ -458,6 +576,24 @@ class AsyncHevlayer:
         )
 
 
+    async def get_archive_namespace(self, namespace: str, *, with_perf: bool = False) -> ArchiveNamespace | LayerResponse[ArchiveNamespace]:
+        return await self._request_json(
+            "GET",
+            f"/v1/control/archive/namespaces/{quote(str(namespace), safe='').replace('.', '%2E')}",
+            result_type=ArchiveNamespace,
+            with_perf=with_perf,
+        )
+
+
+    async def get_archive_run(self, namespace: str, run_id: str, *, with_perf: bool = False) -> ArchiveRun | LayerResponse[ArchiveRun]:
+        return await self._request_json(
+            "GET",
+            f"/v1/control/archive/namespaces/{quote(str(namespace), safe='').replace('.', '%2E')}/runs/{quote(str(run_id), safe='').replace('.', '%2E')}",
+            result_type=ArchiveRun,
+            with_perf=with_perf,
+        )
+
+
     async def get_blob(self, namespace: str, sha256: str, *, with_perf: bool = False) -> bytes | LayerResponse[bytes]:
         return await self._request_bytes(
             "GET",
@@ -471,6 +607,24 @@ class AsyncHevlayer:
             "GET",
             f"/v2/namespaces/{quote(str(namespace), safe='').replace('.', '%2E')}/checkpoints/{quote(str(label), safe='').replace('.', '%2E')}",
             result_type=Checkpoint,
+            with_perf=with_perf,
+        )
+
+
+    async def get_collection_schema(self, collection: LuxirCollectionName, *, with_perf: bool = False) -> CollectionSchema | LayerResponse[CollectionSchema]:
+        return await self._request_json(
+            "GET",
+            f"/collections/{quote(str(collection), safe='').replace('.', '%2E')}/_schema",
+            result_type=CollectionSchema,
+            with_perf=with_perf,
+        )
+
+
+    async def get_collection_stats(self, collection: LuxirCollectionName, *, with_perf: bool = False) -> CollectionStatsResponse | LayerResponse[CollectionStatsResponse]:
+        return await self._request_json(
+            "GET",
+            f"/collections/{quote(str(collection), safe='').replace('.', '%2E')}/_stats",
+            result_type=CollectionStatsResponse,
             with_perf=with_perf,
         )
 
@@ -781,6 +935,15 @@ class AsyncHevlayer:
         )
 
 
+    async def list_collections(self, *, with_perf: bool = False) -> CollectionList | LayerResponse[CollectionList]:
+        return await self._request_json(
+            "GET",
+            f"/collections",
+            result_type=CollectionList,
+            with_perf=with_perf,
+        )
+
+
     async def list_keys(self, *, includeRevoked: bool | None = None, with_perf: bool = False) -> ApiKeyList | LayerResponse[ApiKeyList]:
         return await self._request_json(
             "GET",
@@ -961,11 +1124,56 @@ class AsyncHevlayer:
         )
 
 
+    async def provision_work_identity_workspace(self, body: WorkIdentityWorkspace | dict[str, Any], *, with_perf: bool = False) -> WorkIdentityWorkspace | LayerResponse[WorkIdentityWorkspace]:
+        return await self._request_json(
+            "POST",
+            f"/v1/work-identity/workspaces",
+            json=body, result_type=WorkIdentityWorkspace,
+            with_perf=with_perf,
+        )
+
+
+    async def publish_git_revisions(self, body: GitRevisionSet | dict[str, Any], *, with_perf: bool = False) -> GitSnapshotResponse | LayerResponse[GitSnapshotResponse]:
+        return await self._request_json(
+            "POST",
+            f"/v2/git/revisions",
+            json=body, result_type=GitSnapshotResponse,
+            with_perf=with_perf,
+        )
+
+
+    async def publish_git_snapshot(self, body: GitSnapshotRequest | dict[str, Any], *, with_perf: bool = False) -> GitSnapshotResponse | LayerResponse[GitSnapshotResponse]:
+        return await self._request_json(
+            "POST",
+            f"/v2/git/snapshots",
+            json=body, result_type=GitSnapshotResponse,
+            with_perf=with_perf,
+        )
+
+
     async def put_blob(self, namespace: str, body: bytes, *, warm: bool | None = None, with_perf: bool = False) -> BlobPutResponse | LayerResponse[BlobPutResponse]:
         return await self._request_json(
             "PUT",
             f"/v1/namespaces/{quote(str(namespace), safe='').replace('.', '%2E')}/blobs",
             params={"warm": warm}, content=body, content_type="application/octet-stream", result_type=BlobPutResponse,
+            with_perf=with_perf,
+        )
+
+
+    async def put_graph(self, namespace: str, graph: str, body: GraphConfig | dict[str, Any], *, with_perf: bool = False) -> GraphConfig | LayerResponse[GraphConfig]:
+        return await self._request_json(
+            "PUT",
+            f"/v2/namespaces/{quote(str(namespace), safe='').replace('.', '%2E')}/graphs/{quote(str(graph), safe='').replace('.', '%2E')}",
+            json=body, result_type=GraphConfig,
+            with_perf=with_perf,
+        )
+
+
+    async def put_graph_link(self, namespace: str, graph: str, link: str, body: GraphLink | dict[str, Any], *, with_perf: bool = False) -> GraphCitedLink | LayerResponse[GraphCitedLink]:
+        return await self._request_json(
+            "PUT",
+            f"/v2/namespaces/{quote(str(namespace), safe='').replace('.', '%2E')}/graphs/{quote(str(graph), safe='').replace('.', '%2E')}/links/{quote(str(link), safe='').replace('.', '%2E')}",
+            json=body, result_type=GraphCitedLink,
             with_perf=with_perf,
         )
 
@@ -1105,6 +1313,15 @@ class AsyncHevlayer:
         )
 
 
+    async def resolve_graph_reference(self, namespace: str, graph: str, body: GraphReferenceRequest | dict[str, Any], *, with_perf: bool = False) -> GraphDocumentRef | LayerResponse[GraphDocumentRef]:
+        return await self._request_json(
+            "POST",
+            f"/v2/namespaces/{quote(str(namespace), safe='').replace('.', '%2E')}/graphs/{quote(str(graph), safe='').replace('.', '%2E')}/references",
+            json=body, result_type=GraphDocumentRef,
+            with_perf=with_perf,
+        )
+
+
     async def resume_udf(self, udf_id: str, *, with_perf: bool = False) -> Udf | LayerResponse[Udf]:
         return await self._request_json(
             "POST",
@@ -1132,6 +1349,33 @@ class AsyncHevlayer:
         )
 
 
+    async def search_collection(self, collection: LuxirCollectionName, body: SearchCollectionRequest | dict[str, Any], *, with_perf: bool = False) -> CollectionSearchBatch | list[CollectionSearchBatch] | LayerResponse[CollectionSearchBatch | list[CollectionSearchBatch]]:
+        return await self._request_json(
+            "POST",
+            f"/collections/{quote(str(collection), safe='').replace('.', '%2E')}/_search",
+            json=body, headers={"Accept": "application/json"}, result_type=(CollectionSearchBatch, list[CollectionSearchBatch]),
+            with_perf=with_perf,
+        )
+
+
+    async def search_git(self, body: GitSearchRequest | dict[str, Any], *, with_perf: bool = False) -> GitSearchResponse | LayerResponse[GitSearchResponse]:
+        return await self._request_json(
+            "POST",
+            f"/v2/git/search",
+            json=body, result_type=GitSearchResponse,
+            with_perf=with_perf,
+        )
+
+
+    async def search_graph(self, namespace: str, graph: str, body: GraphExpandRequest | dict[str, Any], *, with_perf: bool = False) -> GraphResult | LayerResponse[GraphResult]:
+        return await self._request_json(
+            "POST",
+            f"/v2/namespaces/{quote(str(namespace), safe='').replace('.', '%2E')}/graphs/{quote(str(graph), safe='').replace('.', '%2E')}/search",
+            json=body, result_type=GraphResult,
+            with_perf=with_perf,
+        )
+
+
     async def search_namespace(self, namespace: str, body: SearchRequest | dict[str, Any], *, with_perf: bool = False) -> SearchResponse | LayerResponse[SearchResponse]:
         return await self._request_json(
             "POST",
@@ -1146,6 +1390,24 @@ class AsyncHevlayer:
             "POST",
             f"/v2/pipelines/{quote(str(pipeline_id), safe='').replace('.', '%2E')}/documents/stage",
             json=body, result_type=DocumentsStageResponse,
+            with_perf=with_perf,
+        )
+
+
+    async def update_collection(self, collection: LuxirCollectionName, body: UpdateCollectionRequest | dict[str, Any], *, with_perf: bool = False) -> UpdateCollectionResponse | LayerResponse[UpdateCollectionResponse]:
+        return await self._request_json(
+            "POST",
+            f"/collections/{quote(str(collection), safe='').replace('.', '%2E')}/_update",
+            json=body, result_type=UpdateCollectionResponse,
+            with_perf=with_perf,
+        )
+
+
+    async def update_collection_schema(self, collection: LuxirCollectionName, body: CollectionSchema | dict[str, Any], *, with_perf: bool = False) -> UpdateCollectionSchemaResponse | LayerResponse[UpdateCollectionSchemaResponse]:
+        return await self._request_json(
+            "POST",
+            f"/collections/{quote(str(collection), safe='').replace('.', '%2E')}/_schema",
+            json=body, result_type=UpdateCollectionSchemaResponse,
             with_perf=with_perf,
         )
 
@@ -1177,6 +1439,15 @@ class AsyncHevlayer:
         )
 
 
+    async def verify_key(self, body: AuthenticateKeyRequest | dict[str, Any], *, with_perf: bool = False) -> VerifyKeyResponse | LayerResponse[VerifyKeyResponse]:
+        return await self._request_json(
+            "POST",
+            f"/v2/keys/verify",
+            json=body, result_type=VerifyKeyResponse,
+            with_perf=with_perf,
+        )
+
+
     async def warm_cache(self, namespace: str, *, page_size: int | None = None, with_perf: bool = False) -> WarmJob | LayerResponse[WarmJob]:
         return await self._request_json(
             "POST",
@@ -1190,7 +1461,7 @@ class AsyncHevlayer:
         return await self._request_json(
             "POST",
             f"/v2/namespaces/{quote(str(namespace), safe='').replace('.', '%2E')}",
-            json=body, result_type=TurbopufferWriteResponse,
+            json=prepare_write(body), result_type=TurbopufferWriteResponse,
             with_perf=with_perf,
         )
 
